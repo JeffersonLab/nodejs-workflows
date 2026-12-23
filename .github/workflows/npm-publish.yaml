@@ -1,10 +1,9 @@
 name: NPM Publish
 
+# Publishes with npm's trusted publishing, which needs no token: the package on npmjs.com must name the calling workflow
+# as a trusted publisher, and the calling job must allow "contents: read" and "id-token: write".  See the README.
 on:
   workflow_call:
-    secrets:
-      NPM_TOKEN:
-        required: true
   workflow_dispatch:
 
 jobs:
@@ -12,15 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Prove to npm which workflow is publishing
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      # Setup .npmrc file to publish to npm
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22.x'
+          # Trusted publishing needs npm 11.5.1 or later, which Node 22 doesn't include
+          node-version: '24.x'
           registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
       - run: npm ci
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --access public

@@ -22,6 +22,29 @@ The `ci` workflow invokes `unit-ci` to configure, build, and unit test.   The `c
 
 The `cd` workflow invokes `gh-release` and optionally `gh-pages-publish`.  The `gh-release` workflow uses the VERSION file to determine which tag to create.  The `cd` workflow generally should monitor the VERSION file for changes to trigger the workflow.
 
+### Publishing to npm
+The `npm-publish` workflow uses npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers), so there is no npm token to store.  The calling job must allow it to identify itself:
+
+```yaml
+  npm_publish:
+    permissions:
+      contents: read
+      id-token: write
+    uses: jeffersonlab/nodejs-workflows/.github/workflows/npm-publish.yaml@v1
+```
+
+On npmjs.com, add a trusted publisher in the package's settings:
+
+| Field                | Value                                                                                       |
+|----------------------|---------------------------------------------------------------------------------------------|
+| Publisher            | GitHub Actions                                                                              |
+| Organization or user | `JeffersonLab`                                                                              |
+| Repository           | The project's repository                                                                    |
+| Workflow filename    | The calling workflow, such as `cd.yaml`, not `npm-publish.yaml`                             |
+| Allowed actions      | `npm publish`                                                                               |
+
+A new trusted publisher expires unless it publishes successfully within two days, so add it just before a release.  The `repository.url` in `package.json` must match the GitHub repository.
+
 ## Workflow Updates
 Workflows are versioned in semver just as with regular software, however, the GitHub Action workflows convention is to reference a major version number such that backwards compatible minor and patch updates are received automatically.  This means a separate major tag such as `v1` must be moved after each release.  To move a major tag after a release execute (`v1` shown):
 
